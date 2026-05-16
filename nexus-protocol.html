@@ -1,0 +1,1211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXUS PROTOCOL — Cyberpunk Space Game</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;700;900&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:        #05050f;
+  --panel:     #0c0c20;
+  --panel2:    #101030;
+  --border:    #1a1a40;
+  --cyan:      #00e5ff;
+  --purple:    #8b5cf6;
+  --orange:    #ff6b35;
+  --green:     #00ff88;
+  --red:       #ff3355;
+  --yellow:    #ffd700;
+  --text:      #c8d6f0;
+  --dim:       #5a6585;
+  --glow-c:    0 0 20px #00e5ff55, 0 0 40px #00e5ff22;
+  --glow-p:    0 0 20px #8b5cf655, 0 0 40px #8b5cf622;
+  --glow-o:    0 0 20px #ff6b3555;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Rajdhani',sans-serif;}
+
+/* ---- STAR CANVAS ---- */
+#stars-canvas{position:fixed;inset:0;z-index:0;pointer-events:none;}
+
+/* ---- SCREENS ---- */
+.screen{position:fixed;inset:0;z-index:10;display:none;flex-direction:column;align-items:center;justify-content:center;}
+.screen.active{display:flex;}
+
+/* ============ LOGIN SCREEN ============ */
+#s-login{background:linear-gradient(135deg,#05050f 0%,#0a0a25 50%,#05050f 100%);}
+.login-box{
+  background:rgba(12,12,32,0.9);border:1px solid var(--cyan);
+  padding:50px 45px;border-radius:4px;width:420px;max-width:95vw;
+  box-shadow:var(--glow-c);position:relative;overflow:hidden;
+}
+.login-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--cyan),transparent);animation:scan 3s infinite;}
+@keyframes scan{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.game-logo{text-align:center;margin-bottom:32px;}
+.game-logo h1{font-family:'Orbitron',sans-serif;font-size:2.2rem;font-weight:900;color:var(--cyan);letter-spacing:4px;text-shadow:var(--glow-c);}
+.game-logo p{color:var(--dim);font-size:.85rem;letter-spacing:3px;margin-top:4px;}
+.form-group{margin-bottom:18px;}
+.form-group label{display:block;font-size:.8rem;letter-spacing:2px;color:var(--dim);margin-bottom:6px;}
+.form-group input{
+  width:100%;background:rgba(0,229,255,.04);border:1px solid #1a1a50;
+  border-radius:3px;padding:12px 16px;color:var(--text);font-family:'Rajdhani',sans-serif;
+  font-size:1rem;transition:.2s;outline:none;
+}
+.form-group input:focus{border-color:var(--cyan);box-shadow:0 0 10px #00e5ff22;}
+.btn{
+  width:100%;padding:14px;border:none;border-radius:3px;cursor:pointer;
+  font-family:'Orbitron',sans-serif;font-size:.85rem;font-weight:700;letter-spacing:2px;
+  transition:.2s;position:relative;overflow:hidden;
+}
+.btn-cyan{background:linear-gradient(135deg,#00a8cc,var(--cyan));color:#000;}
+.btn-cyan:hover{box-shadow:var(--glow-c);transform:translateY(-1px);}
+.btn-outline{background:transparent;border:1px solid var(--purple);color:var(--purple);margin-top:10px;}
+.btn-outline:hover{background:rgba(139,92,246,.1);box-shadow:var(--glow-p);}
+.login-tabs{display:flex;margin-bottom:28px;border-bottom:1px solid var(--border);}
+.tab{flex:1;padding:10px;text-align:center;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:.75rem;letter-spacing:2px;color:var(--dim);transition:.2s;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.active{color:var(--cyan);border-color:var(--cyan);}
+.msg-box{padding:10px;border-radius:3px;text-align:center;font-size:.85rem;margin-top:10px;display:none;}
+.msg-err{background:rgba(255,51,85,.1);border:1px solid var(--red);color:var(--red);}
+.msg-ok{background:rgba(0,255,136,.1);border:1px solid var(--green);color:var(--green);}
+
+/* ============ MAIN LAYOUT ============ */
+#s-main{background:var(--bg);flex-direction:row;align-items:stretch;justify-content:flex-start;}
+.sidebar{
+  width:220px;min-height:100vh;background:var(--panel);border-right:1px solid var(--border);
+  display:flex;flex-direction:column;padding:0;flex-shrink:0;z-index:20;
+}
+.sidebar-logo{padding:24px 20px 20px;border-bottom:1px solid var(--border);}
+.sidebar-logo h2{font-family:'Orbitron',sans-serif;font-size:1rem;color:var(--cyan);letter-spacing:3px;}
+.sidebar-logo p{font-size:.7rem;color:var(--dim);margin-top:2px;}
+.sidebar-player{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:12px;}
+.avatar{width:40px;height:40px;border-radius:50%;border:2px solid var(--cyan);display:flex;align-items:center;justify-content:center;font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--cyan);background:rgba(0,229,255,.1);font-weight:700;}
+.player-info p{font-size:.85rem;font-weight:600;color:var(--text);}
+.player-info span{font-size:.7rem;color:var(--dim);}
+.sidebar-nav{flex:1;padding:12px 0;}
+.nav-item{
+  display:flex;align-items:center;gap:12px;padding:12px 20px;cursor:pointer;
+  font-size:.9rem;font-weight:500;color:var(--dim);transition:.2s;letter-spacing:.5px;
+  border-left:3px solid transparent;
+}
+.nav-item:hover{color:var(--text);background:rgba(255,255,255,.03);}
+.nav-item.active{color:var(--cyan);border-color:var(--cyan);background:rgba(0,229,255,.05);}
+.nav-item .icon{font-size:1.1rem;width:20px;text-align:center;}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:.65rem;padding:2px 6px;border-radius:10px;font-family:'Orbitron',sans-serif;}
+.sidebar-bottom{padding:16px 20px;border-top:1px solid var(--border);}
+.credits-display{background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.3);border-radius:4px;padding:10px;text-align:center;}
+.credits-display .val{font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--yellow);font-weight:700;}
+.credits-display .lbl{font-size:.65rem;color:var(--dim);letter-spacing:2px;}
+.content{flex:1;overflow-y:auto;padding:30px;position:relative;}
+.content::-webkit-scrollbar{width:5px;}
+.content::-webkit-scrollbar-track{background:var(--panel);}
+.content::-webkit-scrollbar-thumb{background:var(--border);}
+
+/* ---- PAGE HEADERS ---- */
+.page-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+.page-title{font-family:'Orbitron',sans-serif;font-size:1.5rem;font-weight:700;color:var(--cyan);letter-spacing:2px;}
+.page-sub{font-size:.8rem;color:var(--dim);margin-top:4px;letter-spacing:1px;}
+.page-header-right{display:flex;gap:10px;}
+
+/* ---- CARDS ---- */
+.card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:22px;}
+.card-title{font-family:'Orbitron',sans-serif;font-size:.8rem;letter-spacing:2px;color:var(--dim);margin-bottom:14px;}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:16px;}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+.stat-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:18px;text-align:center;transition:.2s;}
+.stat-card:hover{border-color:var(--cyan);box-shadow:0 0 15px #00e5ff11;}
+.stat-val{font-family:'Orbitron',sans-serif;font-size:1.8rem;font-weight:700;margin-bottom:4px;}
+.stat-lbl{font-size:.7rem;letter-spacing:2px;color:var(--dim);}
+.c-cyan{color:var(--cyan);}
+.c-purple{color:var(--purple);}
+.c-orange{color:var(--orange);}
+.c-green{color:var(--green);}
+.c-yellow{color:var(--yellow);}
+.c-red{color:var(--red);}
+
+/* ---- PROGRESS ---- */
+.xp-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:8px;}
+.xp-fill{height:100%;background:linear-gradient(90deg,var(--purple),var(--cyan));border-radius:3px;transition:.5s;}
+
+/* ---- NEWS FEED ---- */
+.news-item{padding:14px 0;border-bottom:1px solid var(--border);display:flex;gap:14px;}
+.news-item:last-child{border-bottom:none;}
+.news-tag{font-size:.65rem;letter-spacing:2px;padding:3px 8px;border-radius:2px;flex-shrink:0;height:fit-content;}
+.tag-alert{background:rgba(255,51,85,.15);color:var(--red);border:1px solid rgba(255,51,85,.3);}
+.tag-event{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.2);}
+.tag-store{background:rgba(255,215,0,.1);color:var(--yellow);border:1px solid rgba(255,215,0,.2);}
+.news-text p{font-size:.9rem;font-weight:500;}
+.news-text span{font-size:.75rem;color:var(--dim);}
+
+/* ---- MISSIONS ---- */
+.mission-card{
+  background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  padding:20px;margin-bottom:14px;display:flex;align-items:center;gap:20px;
+  transition:.2s;cursor:pointer;position:relative;overflow:hidden;
+}
+.mission-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;}
+.mission-card.mc-easy::before{background:var(--green);}
+.mission-card.mc-med::before{background:var(--yellow);}
+.mission-card.mc-hard::before{background:var(--orange);}
+.mission-card.mc-elite::before{background:var(--red);}
+.mission-card:hover{border-color:var(--cyan);transform:translateX(3px);}
+.mission-icon{width:52px;height:52px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;}
+.mi-easy{background:rgba(0,255,136,.1);border:1px solid rgba(0,255,136,.3);}
+.mi-med{background:rgba(255,215,0,.1);border:1px solid rgba(255,215,0,.3);}
+.mi-hard{background:rgba(255,107,53,.1);border:1px solid rgba(255,107,53,.3);}
+.mi-elite{background:rgba(255,51,85,.1);border:1px solid rgba(255,51,85,.3);}
+.mission-info{flex:1;}
+.mission-info h3{font-weight:700;font-size:1rem;margin-bottom:4px;}
+.mission-info p{font-size:.8rem;color:var(--dim);margin-bottom:8px;}
+.diff-badge{font-size:.65rem;letter-spacing:2px;padding:2px 8px;border-radius:2px;display:inline-block;}
+.badge-easy{background:rgba(0,255,136,.1);color:var(--green);border:1px solid rgba(0,255,136,.3);}
+.badge-med{background:rgba(255,215,0,.1);color:var(--yellow);border:1px solid rgba(255,215,0,.3);}
+.badge-hard{background:rgba(255,107,53,.1);color:var(--orange);border:1px solid rgba(255,107,53,.3);}
+.badge-elite{background:rgba(255,51,85,.1);color:var(--red);border:1px solid rgba(255,51,85,.3);}
+.mission-reward{text-align:right;flex-shrink:0;}
+.mission-reward .xp{font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--purple);}
+.mission-reward .cr{font-family:'Orbitron',sans-serif;font-size:.9rem;color:var(--yellow);}
+.mission-reward .lbl{font-size:.65rem;color:var(--dim);letter-spacing:1px;}
+.mission-prog{margin-top:8px;}
+.mission-prog-bar{height:4px;background:var(--border);border-radius:2px;overflow:hidden;}
+.mission-prog-fill{height:100%;border-radius:2px;transition:.5s;}
+.prog-easy{background:var(--green);}
+.prog-med{background:var(--yellow);}
+.prog-hard{background:var(--orange);}
+.prog-elite{background:var(--red);}
+.complete-stamp{position:absolute;top:12px;right:12px;background:rgba(0,255,136,.1);border:1px solid var(--green);color:var(--green);font-size:.65rem;letter-spacing:2px;padding:3px 10px;border-radius:2px;}
+.btn-sm{padding:8px 18px;border:none;border-radius:3px;cursor:pointer;font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:1px;font-weight:700;transition:.2s;}
+.btn-sm-cyan{background:linear-gradient(135deg,#009aad,var(--cyan));color:#000;}
+.btn-sm-cyan:hover{box-shadow:var(--glow-c);transform:translateY(-1px);}
+.btn-sm-p{background:transparent;border:1px solid var(--purple);color:var(--purple);}
+.btn-sm-p:hover{background:rgba(139,92,246,.1);}
+
+/* ---- STORE ---- */
+.store-item{
+  background:var(--panel);border:1px solid var(--border);border-radius:4px;
+  padding:20px;transition:.2s;text-align:center;position:relative;
+}
+.store-item:hover{border-color:var(--cyan);box-shadow:0 0 20px #00e5ff0a;transform:translateY(-2px);}
+.store-item.owned{border-color:var(--green);}
+.store-icon{font-size:2.5rem;margin-bottom:12px;display:block;}
+.store-name{font-weight:700;font-size:.95rem;margin-bottom:4px;}
+.store-desc{font-size:.75rem;color:var(--dim);margin-bottom:14px;line-height:1.5;}
+.store-price{font-family:'Orbitron',sans-serif;font-size:1.1rem;color:var(--yellow);margin-bottom:14px;display:flex;align-items:center;justify-content:center;gap:5px;}
+.store-rarity{font-size:.65rem;letter-spacing:2px;padding:2px 8px;border-radius:2px;display:inline-block;margin-bottom:10px;}
+.r-common{background:rgba(200,214,240,.1);color:var(--text);border:1px solid rgba(200,214,240,.2);}
+.r-rare{background:rgba(0,229,255,.1);color:var(--cyan);border:1px solid rgba(0,229,255,.3);}
+.r-epic{background:rgba(139,92,246,.1);color:var(--purple);border:1px solid rgba(139,92,246,.3);}
+.r-legend{background:rgba(255,215,0,.1);color:var(--yellow);border:1px solid rgba(255,215,0,.3);}
+.owned-badge{position:absolute;top:10px;right:10px;background:rgba(0,255,136,.1);border:1px solid var(--green);color:var(--green);font-size:.6rem;letter-spacing:2px;padding:2px 8px;border-radius:2px;}
+.store-filter{display:flex;gap:8px;margin-bottom:22px;flex-wrap:wrap;}
+.filter-btn{padding:6px 16px;border:1px solid var(--border);border-radius:20px;background:transparent;color:var(--dim);cursor:pointer;font-family:'Rajdhani',sans-serif;font-size:.8rem;transition:.2s;}
+.filter-btn.active{border-color:var(--cyan);color:var(--cyan);background:rgba(0,229,255,.06);}
+
+/* ---- GAME SCREEN ---- */
+#s-game-play{background:#000;z-index:100;}
+#game-canvas{display:block;border:1px solid var(--border);}
+.game-hud{position:absolute;top:0;left:0;right:0;padding:14px 20px;display:flex;align-items:center;gap:20px;background:linear-gradient(#00000088,transparent);pointer-events:none;}
+.hud-stat{display:flex;align-items:center;gap:8px;font-family:'Orbitron',sans-serif;font-size:.8rem;}
+.health-bar-wrap{display:flex;align-items:center;gap:8px;}
+.health-bar{width:120px;height:8px;background:rgba(255,255,255,.1);border-radius:4px;overflow:hidden;}
+.health-fill{height:100%;background:linear-gradient(90deg,var(--red),#ff6688);transition:.2s;border-radius:4px;}
+.game-over-screen,.game-win-screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.85);display:none;}
+.game-btn{padding:14px 40px;border:1px solid var(--cyan);background:rgba(0,229,255,.08);color:var(--cyan);font-family:'Orbitron',sans-serif;font-size:.9rem;letter-spacing:2px;cursor:pointer;border-radius:3px;margin:8px;transition:.2s;}
+.game-btn:hover{background:rgba(0,229,255,.2);box-shadow:var(--glow-c);}
+.game-title{font-family:'Orbitron',sans-serif;font-size:3rem;font-weight:900;margin-bottom:16px;}
+.back-btn{position:absolute;top:16px;left:16px;padding:8px 18px;background:rgba(0,0,0,.6);border:1px solid var(--border);color:var(--dim);font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:1px;cursor:pointer;border-radius:3px;transition:.2s;pointer-events:all;}
+.back-btn:hover{color:var(--text);border-color:var(--text);}
+
+/* ---- LEADERBOARD ---- */
+.lb-row{display:flex;align-items:center;gap:14px;padding:14px 16px;border-bottom:1px solid var(--border);transition:.2s;}
+.lb-row:hover{background:rgba(255,255,255,.02);}
+.lb-rank{font-family:'Orbitron',sans-serif;font-size:1.1rem;font-weight:700;width:32px;text-align:center;}
+.lb-rank.gold{color:var(--yellow);}
+.lb-rank.silver{color:#aaa;}
+.lb-rank.bronze{color:#cd7f32;}
+.lb-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.85rem;border:2px solid var(--border);}
+.lb-info{flex:1;}
+.lb-info p{font-weight:600;font-size:.95rem;}
+.lb-info span{font-size:.75rem;color:var(--dim);}
+.lb-score{font-family:'Orbitron',sans-serif;font-size:1rem;color:var(--cyan);}
+
+/* ---- ABOUT / CONTACT ---- */
+.about-hero{text-align:center;padding:40px 20px;border-bottom:1px solid var(--border);margin-bottom:28px;}
+.about-hero h2{font-family:'Orbitron',sans-serif;font-size:2rem;color:var(--cyan);margin-bottom:12px;}
+.about-hero p{color:var(--dim);font-size:1rem;max-width:500px;margin:0 auto;line-height:1.7;}
+.team-card{background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:20px;text-align:center;transition:.2s;}
+.team-card:hover{border-color:var(--purple);box-shadow:var(--glow-p);}
+.team-avatar{width:64px;height:64px;border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:1.8rem;border:2px solid var(--purple);}
+.team-name{font-weight:700;font-size:1rem;margin-bottom:4px;}
+.team-role{font-size:.75rem;color:var(--purple);letter-spacing:1px;}
+.contact-form{max-width:560px;}
+.contact-form .form-group input,
+.contact-form .form-group textarea{
+  width:100%;background:rgba(0,229,255,.04);border:1px solid #1a1a50;
+  border-radius:3px;padding:12px 16px;color:var(--text);font-family:'Rajdhani',sans-serif;
+  font-size:1rem;transition:.2s;outline:none;
+}
+.contact-form .form-group textarea{resize:vertical;min-height:100px;}
+.contact-form .form-group input:focus,
+.contact-form .form-group textarea:focus{border-color:var(--cyan);}
+
+/* ---- SETTINGS ---- */
+.setting-row{display:flex;align-items:center;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--border);}
+.setting-row:last-child{border-bottom:none;}
+.setting-label p{font-weight:600;font-size:.95rem;}
+.setting-label span{font-size:.75rem;color:var(--dim);}
+.toggle{width:44px;height:24px;background:var(--border);border-radius:12px;position:relative;cursor:pointer;transition:.2s;}
+.toggle.on{background:var(--cyan);}
+.toggle::after{content:'';position:absolute;width:18px;height:18px;background:#fff;border-radius:50%;top:3px;left:3px;transition:.2s;}
+.toggle.on::after{left:23px;}
+.range-input{-webkit-appearance:none;width:140px;height:4px;background:var(--border);border-radius:2px;outline:none;cursor:pointer;}
+.range-input::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;background:var(--cyan);border-radius:50%;cursor:pointer;}
+
+/* ---- PROFILE ---- */
+.achieve-card{display:flex;align-items:center;gap:14px;background:var(--panel);border:1px solid var(--border);border-radius:4px;padding:16px;transition:.2s;}
+.achieve-card.unlocked{border-color:var(--yellow);}
+.achieve-icon{width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;background:rgba(255,215,0,.08);border:1px solid rgba(255,215,0,.2);}
+.achieve-icon.locked{opacity:.3;filter:grayscale(1);}
+.achieve-info p{font-weight:600;font-size:.9rem;}
+.achieve-info span{font-size:.75rem;color:var(--dim);}
+
+/* ---- MODAL ---- */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:200;display:flex;align-items:center;justify-content:center;display:none;}
+.modal-overlay.open{display:flex;}
+.modal{background:var(--panel);border:1px solid var(--cyan);border-radius:4px;padding:32px;max-width:420px;width:90%;box-shadow:var(--glow-c);animation:popIn .2s ease;}
+@keyframes popIn{from{transform:scale(.9);opacity:0}to{transform:scale(1);opacity:1}}
+.modal h3{font-family:'Orbitron',sans-serif;font-size:1.1rem;color:var(--cyan);margin-bottom:8px;}
+.modal p{color:var(--dim);font-size:.9rem;margin-bottom:20px;line-height:1.6;}
+.modal-btns{display:flex;gap:10px;}
+
+/* ---- SCROLLBAR ---- */
+.content::-webkit-scrollbar-thumb{background:#1a1a40;border-radius:2px;}
+
+/* ---- ANIMATIONS ---- */
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.pulse{animation:pulse 2s infinite;}
+.float{animation:float 3s ease-in-out infinite;}
+</style>
+</head>
+<body>
+<canvas id="stars-canvas"></canvas>
+
+<!-- ======== LOGIN SCREEN ======== -->
+<div class="screen active" id="s-login">
+  <div class="login-box">
+    <div class="game-logo">
+      <h1>NEXUS</h1>
+      <p>PROTOCOL — CYBERPUNK SPACE WARS</p>
+    </div>
+    <div class="login-tabs">
+      <div class="tab active" onclick="switchTab('login')">LOGIN</div>
+      <div class="tab" onclick="switchTab('register')">REGISTER</div>
+    </div>
+    <!-- LOGIN FORM -->
+    <div id="form-login">
+      <div class="form-group"><label>USERNAME</label><input id="l-user" type="text" placeholder="Enter callsign..."></div>
+      <div class="form-group"><label>PASSWORD</label><input id="l-pass" type="password" placeholder="••••••••"></div>
+      <button class="btn btn-cyan" onclick="doLogin()">INITIALIZE</button>
+      <div id="msg-login" class="msg-box"></div>
+    </div>
+    <!-- REGISTER FORM -->
+    <div id="form-register" style="display:none">
+      <div class="form-group"><label>CALLSIGN</label><input id="r-user" type="text" placeholder="Choose your callsign..."></div>
+      <div class="form-group"><label>EMAIL</label><input id="r-email" type="email" placeholder="your@email.com"></div>
+      <div class="form-group"><label>PASSWORD</label><input id="r-pass" type="password" placeholder="Min. 6 characters"></div>
+      <button class="btn btn-cyan" onclick="doRegister()">CREATE PILOT</button>
+      <div id="msg-register" class="msg-box"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== MAIN GAME SCREEN ======== -->
+<div class="screen" id="s-main">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-logo"><h2>⚡ NEXUS</h2><p>PROTOCOL v2.5.1</p></div>
+    <div class="sidebar-player">
+      <div class="avatar" id="sb-avatar">NX</div>
+      <div class="player-info"><p id="sb-name">PILOT</p><span id="sb-level">LVL 1 ROOKIE</span></div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" onclick="goPage('dashboard')"><span class="icon">🏠</span>Dashboard</div>
+      <div class="nav-item" onclick="goPage('game')"><span class="icon">🎮</span>Play Game</div>
+      <div class="nav-item" onclick="goPage('missions')"><span class="icon">🎯</span>Missions<span class="nav-badge" id="mission-badge">3</span></div>
+      <div class="nav-item" onclick="goPage('store')"><span class="icon">🛒</span>Store</div>
+      <div class="nav-item" onclick="goPage('inventory')"><span class="icon">🎒</span>Inventory</div>
+      <div class="nav-item" onclick="goPage('leaderboard')"><span class="icon">🏆</span>Leaderboard</div>
+      <div class="nav-item" onclick="goPage('profile')"><span class="icon">👤</span>Profile</div>
+      <div class="nav-item" onclick="goPage('settings')"><span class="icon">⚙️</span>Settings</div>
+      <div class="nav-item" onclick="goPage('about')"><span class="icon">🌌</span>About Us</div>
+      <div class="nav-item" onclick="goPage('contact')"><span class="icon">📡</span>Contact</div>
+      <div class="nav-item" onclick="doLogout()" style="color:var(--red);margin-top:auto;"><span class="icon">🚪</span>Logout</div>
+    </nav>
+    <div class="sidebar-bottom">
+      <div class="credits-display">
+        <div class="val" id="sb-credits">0</div>
+        <div class="lbl">⚡ CREDITS</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENT AREA -->
+  <div class="content" id="main-content">
+
+    <!-- ===== DASHBOARD ===== -->
+    <div id="page-dashboard" class="page">
+      <div class="page-header">
+        <div><div class="page-title">COMMAND CENTER</div><div class="page-sub">Welcome back, Pilot — The galaxy needs you.</div></div>
+        <div class="page-header-right"><button class="btn-sm btn-sm-cyan" onclick="goPage('game')">▶ PLAY NOW</button></div>
+      </div>
+
+      <div class="grid-4" style="margin-bottom:20px;">
+        <div class="stat-card"><div class="stat-val c-cyan" id="d-level">1</div><div class="stat-lbl">PILOT LEVEL</div></div>
+        <div class="stat-card"><div class="stat-val c-purple" id="d-score">0</div><div class="stat-lbl">HIGH SCORE</div></div>
+        <div class="stat-card"><div class="stat-val c-yellow" id="d-credits">0</div><div class="stat-lbl">CREDITS</div></div>
+        <div class="stat-card"><div class="stat-val c-green" id="d-wins">0</div><div class="stat-lbl">WAVES CLEARED</div></div>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">XP PROGRESS</div>
+          <div style="display:flex;justify-content:space-between;font-size:.85rem;margin-bottom:8px;">
+            <span id="d-xp-lbl">0 / 500 XP</span><span style="color:var(--dim)" id="d-xp-next">Next: LVL 2</span>
+          </div>
+          <div class="xp-bar"><div class="xp-fill" id="d-xp-bar" style="width:0%"></div></div>
+          <p style="margin-top:12px;font-size:.8rem;color:var(--dim);">Complete missions to earn XP and unlock new abilities.</p>
+        </div>
+        <div class="card">
+          <div class="card-title">SECTOR STATUS</div>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;"><span>Sector Alpha</span><span class="c-green">✓ CLEAR</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;"><span>Sector Beta</span><span class="c-yellow pulse">⚠ CONTESTED</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;"><span>Sector Gamma</span><span class="c-red">✕ HOSTILE</span></div>
+            <div style="display:flex;justify-content:space-between;font-size:.85rem;"><span>Nexus Core</span><span style="color:var(--dim)">🔒 LOCKED</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">INTEL FEED</div>
+        <div class="news-item">
+          <span class="news-tag tag-alert">ALERT</span>
+          <div class="news-text"><p>Enemy fleet detected in Sector Gamma — Vortex-class destroyers mobilizing.</p><span>2 hours ago</span></div>
+        </div>
+        <div class="news-item">
+          <span class="news-tag tag-event">EVENT</span>
+          <div class="news-text"><p>Double XP Weekend — All missions grant 2× experience until Sunday.</p><span>5 hours ago</span></div>
+        </div>
+        <div class="news-item">
+          <span class="news-tag tag-store">STORE</span>
+          <div class="news-text"><p>New weapon unlocked: Plasma Devastator — 40% off for 24 hours!</p><span>1 day ago</span></div>
+        </div>
+        <div class="news-item">
+          <span class="news-tag tag-alert">ALERT</span>
+          <div class="news-text"><p>Nexus Protocol version 2.5.1 deployed — improved targeting systems.</p><span>2 days ago</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== MISSIONS ===== -->
+    <div id="page-missions" class="page" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">MISSION CONTROL</div><div class="page-sub">Select a mission to begin. Rewards are deposited on completion.</div></div>
+      </div>
+
+      <div id="missions-list"></div>
+    </div>
+
+    <!-- ===== STORE ===== -->
+    <div id="page-store" class="page" style="display:none">
+      <div class="page-header">
+        <div><div class="page-title">ARMORY STORE</div><div class="page-sub">Upgrade your ship. Dominate the galaxy.</div></div>
+        <div><span style="font-family:'Orbitron',sans-serif;color:var(--yellow)" id="store-cred-display">⚡ 0</span></div>
+      </div>
+      <div class="store-filter">
+        <button class="filter-btn active" onclick="filterStore('all',this)">ALL</button>
+        <button class="filter-btn" onclick="filterStore('weapon',this)">WEAPONS</button>
+        <button class="filter-btn" onclick="filterStore('armor',this)">ARMOR</button>
+        <button class="filter-btn" onclick="filterStore('power',this)">POWER-UPS</button>
+        <button class="filter-btn" onclick="filterStore('ship',this)">SHIPS</button>
+      </div>
+      <div class="grid-3" id="store-grid"></div>
+    </div>
+
+    <!-- ===== INVENTORY ===== -->
+    <div id="page-inventory" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">INVENTORY</div><div class="page-sub">Your collected gear and equipment.</div></div></div>
+      <div class="grid-3" id="inv-grid"></div>
+      <div id="inv-empty" style="text-align:center;padding:60px;color:var(--dim);display:none">
+        <div style="font-size:3rem;margin-bottom:16px">🎒</div>
+        <p style="font-family:'Orbitron',sans-serif;font-size:.9rem;">YOUR ARMORY IS EMPTY</p>
+        <p style="margin-top:8px;font-size:.85rem;">Visit the store to purchase gear.</p>
+        <button class="btn-sm btn-sm-cyan" style="margin-top:16px" onclick="goPage('store')">GO TO STORE</button>
+      </div>
+    </div>
+
+    <!-- ===== LEADERBOARD ===== -->
+    <div id="page-leaderboard" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">LEADERBOARD</div><div class="page-sub">The galaxy's finest pilots.</div></div></div>
+      <div class="card" style="padding:0;overflow:hidden;">
+        <div id="lb-list"></div>
+      </div>
+    </div>
+
+    <!-- ===== PROFILE ===== -->
+    <div id="page-profile" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">PILOT PROFILE</div><div class="page-sub">Your combat record and achievements.</div></div></div>
+      <div class="grid-2" style="margin-bottom:20px;">
+        <div class="card">
+          <div class="card-title">COMBAT RECORD</div>
+          <div style="display:flex;flex-direction:column;gap:10px;font-size:.9rem;">
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Callsign</span><strong id="prof-name">—</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Rank</span><strong class="c-cyan" id="prof-rank">ROOKIE</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Level</span><strong id="prof-level">1</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">High Score</span><strong class="c-purple" id="prof-score">0</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Total Credits</span><strong class="c-yellow" id="prof-credits">0</strong></div>
+            <div style="display:flex;justify-content:space-between;"><span style="color:var(--dim)">Waves Cleared</span><strong class="c-green" id="prof-wins">0</strong></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-title">XP & RANK</div>
+          <div style="text-align:center;padding:10px 0;">
+            <div style="font-size:4rem;margin-bottom:8px">🚀</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.4rem;color:var(--cyan)" id="prof-rank2">ROOKIE</div>
+            <div style="font-size:.8rem;color:var(--dim);margin:8px 0" id="prof-xp-lbl">0 / 500 XP</div>
+            <div class="xp-bar"><div class="xp-fill" id="prof-xp-bar" style="width:0%"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="card"><div class="card-title">ACHIEVEMENTS</div><div class="grid-2" id="achieve-list" style="margin-top:10px;gap:10px;"></div></div>
+    </div>
+
+    <!-- ===== SETTINGS ===== -->
+    <div id="page-settings" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">SETTINGS</div><div class="page-sub">Customize your experience.</div></div></div>
+      <div class="card" style="max-width:600px;">
+        <div class="card-title">AUDIO</div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Music</p><span>Background soundtrack</span></div>
+          <div class="toggle on" id="tog-music" onclick="toggleSetting('music',this)"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Sound Effects</p><span>In-game sound effects</span></div>
+          <div class="toggle on" id="tog-sfx" onclick="toggleSetting('sfx',this)"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Master Volume</p><span>Overall volume level</span></div>
+          <input type="range" class="range-input" min="0" max="100" value="80">
+        </div>
+      </div>
+      <div class="card" style="max-width:600px;margin-top:16px;">
+        <div class="card-title">GRAPHICS</div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Particle Effects</p><span>Stars and explosions</span></div>
+          <div class="toggle on" id="tog-particles" onclick="toggleSetting('particles',this)"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Screen Shake</p><span>Camera shake on impact</span></div>
+          <div class="toggle on" id="tog-shake" onclick="toggleSetting('shake',this)"></div>
+        </div>
+        <div class="setting-row">
+          <div class="setting-label"><p>Show FPS</p><span>Display frame rate</span></div>
+          <div class="toggle" id="tog-fps" onclick="toggleSetting('fps',this)"></div>
+        </div>
+      </div>
+      <div class="card" style="max-width:600px;margin-top:16px;">
+        <div class="card-title">CONTROLS</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;font-size:.85rem;">
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Move Left</strong><br><span style="color:var(--cyan)">← Arrow / A</span></div>
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Move Right</strong><br><span style="color:var(--cyan)">→ Arrow / D</span></div>
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Shoot</strong><br><span style="color:var(--cyan)">SPACEBAR</span></div>
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Special</strong><br><span style="color:var(--cyan)">SHIFT</span></div>
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Pause</strong><br><span style="color:var(--cyan)">ESC / P</span></div>
+          <div style="padding:10px;background:var(--panel2);border-radius:3px;border:1px solid var(--border)"><strong>Dash</strong><br><span style="color:var(--cyan)">CTRL</span></div>
+        </div>
+        <div style="margin-top:16px;">
+          <button class="btn-sm btn-sm-p" onclick="resetGame()">RESET PROGRESS</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== ABOUT ===== -->
+    <div id="page-about" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">ABOUT US</div><div class="page-sub">The story behind Nexus Protocol.</div></div></div>
+      <div class="about-hero">
+        <h2>⚡ NEXUS PROTOCOL</h2>
+        <p>Born in the outer rim of the Andromeda sector, Nexus Protocol is a cyberpunk space warfare experience built by a team of passionate developers who believe games should feel infinite. We push pixels, break barriers, and blow up enemy cruisers.</p>
+      </div>
+      <div class="card" style="margin-bottom:20px;">
+        <div class="card-title">OUR MISSION</div>
+        <p style="font-size:.95rem;line-height:1.8;color:var(--text);">Nexus Protocol was built to deliver an unmatched arcade experience fused with strategic depth. We believe every pilot deserves a game that rewards skill, creativity, and persistence. Our mission: create a universe so immersive you forget the real one exists.</p>
+        <div class="grid-3" style="margin-top:20px;">
+          <div style="text-align:center;padding:16px;border:1px solid var(--border);border-radius:4px;">
+            <div style="font-size:2rem;margin-bottom:8px">🚀</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--cyan)">250K+</div>
+            <div style="font-size:.75rem;color:var(--dim);letter-spacing:1px">ACTIVE PILOTS</div>
+          </div>
+          <div style="text-align:center;padding:16px;border:1px solid var(--border);border-radius:4px;">
+            <div style="font-size:2rem;margin-bottom:8px">🌌</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--purple)">50+</div>
+            <div style="font-size:.75rem;color:var(--dim);letter-spacing:1px">MISSIONS</div>
+          </div>
+          <div style="text-align:center;padding:16px;border:1px solid var(--border);border-radius:4px;">
+            <div style="font-size:2rem;margin-bottom:8px">⭐</div>
+            <div style="font-family:'Orbitron',sans-serif;font-size:1.2rem;color:var(--yellow)">4.9/5</div>
+            <div style="font-size:.75rem;color:var(--dim);letter-spacing:1px">RATING</div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">THE TEAM</div>
+        <div class="grid-3" style="margin-top:10px;">
+          <div class="team-card"><div class="team-avatar">👾</div><div class="team-name">Kai Nakamura</div><div class="team-role">FOUNDER / GAME DIRECTOR</div></div>
+          <div class="team-card"><div class="team-avatar">🎨</div><div class="team-name">Aria Chen</div><div class="team-role">LEAD ARTIST / UX</div></div>
+          <div class="team-card"><div class="team-avatar">⚡</div><div class="team-name">Reza Tahir</div><div class="team-role">ENGINE DEVELOPER</div></div>
+          <div class="team-card"><div class="team-avatar">🎵</div><div class="team-name">Luna Frost</div><div class="team-role">SOUND DESIGNER</div></div>
+          <div class="team-card"><div class="team-avatar">🛡️</div><div class="team-name">Marcus Sol</div><div class="team-role">LEAD PROGRAMMER</div></div>
+          <div class="team-card"><div class="team-avatar">📡</div><div class="team-name">Zoe Pierce</div><div class="team-role">NETWORK ENGINEER</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== CONTACT ===== -->
+    <div id="page-contact" class="page" style="display:none">
+      <div class="page-header"><div><div class="page-title">CONTACT US</div><div class="page-sub">Transmission frequency open.</div></div></div>
+      <div class="grid-2" style="align-items:start;">
+        <div>
+          <div class="card contact-form">
+            <div class="card-title">SEND TRANSMISSION</div>
+            <div class="form-group" style="margin-bottom:14px"><label>NAME</label><input type="text" id="c-name" placeholder="Your callsign..."></div>
+            <div class="form-group" style="margin-bottom:14px"><label>EMAIL</label><input type="email" id="c-email" placeholder="your@email.com"></div>
+            <div class="form-group" style="margin-bottom:14px"><label>SUBJECT</label><input type="text" id="c-sub" placeholder="Report a bug, suggest a feature..."></div>
+            <div class="form-group" style="margin-bottom:14px"><label>MESSAGE</label><textarea id="c-msg" placeholder="Your message..."></textarea></div>
+            <button class="btn-sm btn-sm-cyan" style="width:100%;padding:12px" onclick="sendContact()">📡 TRANSMIT</button>
+            <div id="c-msg-box" class="msg-box" style="margin-top:10px"></div>
+          </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:14px;">
+          <div class="card">
+            <div class="card-title">CONTACT INFO</div>
+            <div style="display:flex;flex-direction:column;gap:12px;font-size:.9rem;">
+              <div>📧 <strong>support@nexusprotocol.io</strong><br><span style="color:var(--dim);font-size:.8rem">Response within 24 hours</span></div>
+              <div>🐛 <strong>bugs@nexusprotocol.io</strong><br><span style="color:var(--dim);font-size:.8rem">Bug reports & technical issues</span></div>
+              <div>💼 <strong>partners@nexusprotocol.io</strong><br><span style="color:var(--dim);font-size:.8rem">Business & partnerships</span></div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-title">HEADQUARTERS</div>
+            <p style="font-size:.9rem;line-height:1.8;color:var(--text)">Nexus Studios<br>Sector Alpha Tower, Floor 99<br>New Kyoto, Digital District<br>Andromeda Sector — 99001</p>
+          </div>
+          <div class="card">
+            <div class="card-title">SOCIAL LINKS</div>
+            <div style="display:flex;flex-direction:column;gap:10px;font-size:.9rem;">
+              <div>🐦 <a href="#" style="color:var(--cyan)">@NexusProtocol</a></div>
+              <div>💬 <a href="#" style="color:var(--purple)">discord.gg/nexus</a></div>
+              <div>▶ <a href="#" style="color:var(--red)">NexusProtocol YT</a></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /content -->
+</div><!-- /s-main -->
+
+<!-- ======== GAME PLAY SCREEN ======== -->
+<div class="screen" id="s-game-play">
+  <button class="back-btn" onclick="exitGame()">← BACK</button>
+  <div class="game-hud">
+    <div class="hud-stat" style="color:var(--red)">❤</div>
+    <div class="health-bar-wrap">
+      <div class="health-bar"><div class="health-fill" id="hud-health" style="width:100%"></div></div>
+      <span id="hud-hp-val" style="font-family:'Orbitron',sans-serif;font-size:.7rem">100</span>
+    </div>
+    <div class="hud-stat" style="margin-left:16px;">SCORE: <span id="hud-score" style="color:var(--cyan)">0</span></div>
+    <div class="hud-stat" style="margin-left:12px;">WAVE: <span id="hud-wave" style="color:var(--yellow)">1</span></div>
+    <div class="hud-stat" style="margin-left:12px;">SPECIAL: <span id="hud-special" style="color:var(--purple)">3</span></div>
+  </div>
+  <canvas id="game-canvas"></canvas>
+  <div class="game-over-screen" id="go-screen">
+    <div class="game-title c-red">GAME OVER</div>
+    <p style="font-size:1.2rem;margin-bottom:8px">Score: <span id="go-score" style="color:var(--cyan);font-family:'Orbitron',sans-serif">0</span></p>
+    <p style="color:var(--dim);margin-bottom:24px">Waves Survived: <span id="go-waves">0</span></p>
+    <div style="display:flex;">
+      <button class="game-btn" onclick="restartGame()">↻ TRY AGAIN</button>
+      <button class="game-btn" onclick="exitGame()">← MENU</button>
+    </div>
+  </div>
+  <div class="game-over-screen" id="pause-screen">
+    <div class="game-title c-cyan" style="font-size:2rem">PAUSED</div>
+    <button class="game-btn" onclick="resumeGame()">▶ RESUME</button>
+    <button class="game-btn" onclick="exitGame()">← QUIT</button>
+  </div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modal-title">Confirm</h3>
+    <p id="modal-msg">Are you sure?</p>
+    <div class="modal-btns">
+      <button class="btn-sm btn-sm-cyan" id="modal-ok" onclick="closeModal()">CONFIRM</button>
+      <button class="btn-sm" style="border:1px solid var(--border);background:transparent;color:var(--dim);cursor:pointer;padding:8px 18px;border-radius:3px;font-family:'Orbitron',sans-serif;font-size:.7rem;letter-spacing:1px" onclick="closeModal()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+//  STATE
+// ============================================================
+let player = {
+  name:'', level:1, xp:0, xpNext:500, credits:1500,
+  highScore:0, wavesCleared:0,
+  inventory:[], settings:{music:true,sfx:true,particles:true,shake:true,fps:false},
+  missions:{}, achievements:{}
+};
+const RANKS=['ROOKIE','ENSIGN','LIEUTENANT','COMMANDER','CAPTAIN','ADMIRAL','OVERLORD'];
+function getPlayer(){return JSON.parse(localStorage.getItem('nexus_player')||'null');}
+function savePlayer(){localStorage.setItem('nexus_player',JSON.stringify(player));}
+function loadPlayer(p){Object.assign(player,p);}
+
+// ============================================================
+//  STARS BACKGROUND
+// ============================================================
+(function(){
+  const c=document.getElementById('stars-canvas'),ctx=c.getContext('2d');
+  let stars=[];
+  function resize(){c.width=window.innerWidth;c.height=window.innerHeight;stars=[];for(let i=0;i<180;i++)stars.push({x:Math.random()*c.width,y:Math.random()*c.height,r:Math.random()*1.5+.3,sp:Math.random()*.4+.1,a:Math.random()});}
+  resize();window.addEventListener('resize',resize);
+  function draw(){ctx.clearRect(0,0,c.width,c.height);stars.forEach(s=>{s.a+=.005*s.sp;ctx.beginPath();ctx.arc(s.x,s.y,s.r,0,Math.PI*2);ctx.fillStyle=`rgba(200,220,255,${.3+.4*Math.abs(Math.sin(s.a))})`;ctx.fill();});requestAnimationFrame(draw);}
+  draw();
+})();
+
+// ============================================================
+//  LOGIN / AUTH
+// ============================================================
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',i===(t==='login'?0:1)));
+  document.getElementById('form-login').style.display=t==='login'?'block':'none';
+  document.getElementById('form-register').style.display=t==='register'?'block':'none';
+}
+function showMsg(id,msg,ok){const el=document.getElementById(id);el.textContent=msg;el.className='msg-box '+(ok?'msg-ok':'msg-err');el.style.display='block';}
+function doLogin(){
+  const u=document.getElementById('l-user').value.trim(),p=document.getElementById('l-pass').value;
+  if(!u||!p)return showMsg('msg-login','Fill in all fields.',false);
+  const stored=localStorage.getItem('nexus_u_'+u);
+  if(!stored)return showMsg('msg-login','Callsign not found.',false);
+  const ud=JSON.parse(stored);
+  if(ud.pass!==btoa(p))return showMsg('msg-login','Incorrect password.',false);
+  loadPlayer(ud.player);player.name=u;savePlayer();
+  enterGame();
+}
+function doRegister(){
+  const u=document.getElementById('r-user').value.trim(),e=document.getElementById('r-email').value.trim(),p=document.getElementById('r-pass').value;
+  if(!u||!e||!p)return showMsg('msg-register','Fill in all fields.',false);
+  if(p.length<6)return showMsg('msg-register','Password must be 6+ characters.',false);
+  if(localStorage.getItem('nexus_u_'+u))return showMsg('msg-register','Callsign already taken.',false);
+  const np={...player,name:u};
+  localStorage.setItem('nexus_u_'+u,JSON.stringify({pass:btoa(p),email:e,player:np}));
+  loadPlayer(np);savePlayer();
+  showMsg('msg-register','Welcome, Pilot '+u+'! Logging in…',true);
+  setTimeout(enterGame,800);
+}
+function doLogout(){
+  document.getElementById('s-main').classList.remove('active');
+  document.getElementById('s-login').classList.add('active');
+  document.getElementById('l-user').value='';document.getElementById('l-pass').value='';
+}
+function enterGame(){
+  document.getElementById('s-login').classList.remove('active');
+  document.getElementById('s-main').classList.add('active');
+  refreshUI();goPage('dashboard');
+}
+
+// ============================================================
+//  UI REFRESH
+// ============================================================
+function refreshUI(){
+  const rank=RANKS[Math.min(player.level-1,RANKS.length-1)];
+  const pct=Math.min(100,(player.xp/player.xpNext)*100);
+  document.getElementById('sb-avatar').textContent=player.name.slice(0,2).toUpperCase();
+  document.getElementById('sb-name').textContent=player.name.toUpperCase();
+  document.getElementById('sb-level').textContent='LVL '+player.level+' '+rank;
+  document.getElementById('sb-credits').textContent=player.credits.toLocaleString();
+  document.getElementById('d-level').textContent=player.level;
+  document.getElementById('d-score').textContent=player.highScore.toLocaleString();
+  document.getElementById('d-credits').textContent=player.credits.toLocaleString();
+  document.getElementById('d-wins').textContent=player.wavesCleared;
+  document.getElementById('d-xp-lbl').textContent=player.xp+' / '+player.xpNext+' XP';
+  document.getElementById('d-xp-next').textContent='Next: '+RANKS[Math.min(player.level,RANKS.length-1)];
+  document.getElementById('d-xp-bar').style.width=pct+'%';
+  document.getElementById('store-cred-display').textContent='⚡ '+player.credits.toLocaleString();
+  // profile
+  document.getElementById('prof-name').textContent=player.name;
+  document.getElementById('prof-rank').textContent=rank;
+  document.getElementById('prof-level').textContent=player.level;
+  document.getElementById('prof-score').textContent=player.highScore.toLocaleString();
+  document.getElementById('prof-credits').textContent=player.credits.toLocaleString();
+  document.getElementById('prof-wins').textContent=player.wavesCleared;
+  document.getElementById('prof-rank2').textContent=rank;
+  document.getElementById('prof-xp-lbl').textContent=player.xp+' / '+player.xpNext+' XP';
+  document.getElementById('prof-xp-bar').style.width=pct+'%';
+  renderMissions();renderStore();renderInventory();renderLeaderboard();renderAchievements();
+}
+
+// ============================================================
+//  NAVIGATION
+// ============================================================
+function goPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.style.display='none');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const page=document.getElementById('page-'+id);
+  if(page)page.style.display='block';
+  document.querySelectorAll('.nav-item').forEach(n=>{if(n.textContent.toLowerCase().includes(id.toLowerCase().replace('board','').replace('about','about')))n.classList.add('active');});
+  if(id==='game'){launchGame();return;}
+  refreshUI();
+}
+
+// ============================================================
+//  MISSIONS
+// ============================================================
+const MISSIONS=[
+  {id:'patrol',name:'Sector Patrol',desc:'Survive 3 waves in Sector Alpha without taking damage.',diff:'easy',icon:'🛸',xp:120,cr:200,progress:0,total:3},
+  {id:'destroy',name:'Vortex Destroyer',desc:'Destroy 20 enemy fighters in a single session.',diff:'med',icon:'💥',xp:250,cr:400,progress:0,total:20},
+  {id:'rescue',name:'Rescue Operation',desc:'Complete 5 waves in Sector Beta and rescue the beacon.',diff:'med',icon:'🆘',xp:300,cr:500,progress:0,total:5},
+  {id:'boss',name:'Nemesis Protocol',desc:'Defeat the Nemesis-class battlecruiser boss.',diff:'hard',icon:'☠️',xp:600,cr:1000,progress:0,total:1},
+  {id:'elite',name:'Omega Strike',desc:'Achieve a score of 10,000 points in a single run.',diff:'elite',icon:'⚡',xp:1200,cr:2000,progress:0,total:10000},
+  {id:'collect',name:'Salvage Run',desc:'Collect 50 credits from destroyed enemies.',diff:'easy',icon:'💰',xp:100,cr:150,progress:0,total:50},
+];
+const DIFF_MAP={easy:{cls:'mc-easy',icon:'mi-easy',badge:'badge-easy',prog:'prog-easy',lbl:'EASY'},med:{cls:'mc-med',icon:'mi-med',badge:'badge-med',prog:'prog-med',lbl:'MEDIUM'},hard:{cls:'mc-hard',icon:'mi-hard',badge:'badge-hard',prog:'prog-hard',lbl:'HARD'},elite:{cls:'mc-elite',icon:'mi-elite',badge:'badge-elite',prog:'prog-elite',lbl:'ELITE'}};
+function renderMissions(){
+  const el=document.getElementById('missions-list');if(!el)return;
+  el.innerHTML=MISSIONS.map(m=>{
+    const d=DIFF_MAP[m.diff],st=player.missions[m.id]||{progress:0,done:false};
+    const pct=Math.min(100,Math.round((st.progress/m.total)*100));
+    return `<div class="mission-card ${d.cls}" onclick="startMission('${m.id}')">
+      ${st.done?'<span class="complete-stamp">✓ COMPLETE</span>':''}
+      <div class="mission-icon ${d.icon}">${m.icon}</div>
+      <div class="mission-info">
+        <h3>${m.name}</h3>
+        <p>${m.desc}</p>
+        <span class="diff-badge ${d.badge}">${d.lbl}</span>
+        <div class="mission-prog">
+          <div style="display:flex;justify-content:space-between;font-size:.7rem;color:var(--dim);margin-bottom:4px"><span>Progress</span><span>${st.progress}/${m.total}</span></div>
+          <div class="mission-prog-bar"><div class="mission-prog-fill ${d.prog}" style="width:${pct}%"></div></div>
+        </div>
+      </div>
+      <div class="mission-reward">
+        <div class="lbl">REWARD</div>
+        <div class="xp">+${m.xp} XP</div>
+        <div class="cr">+${m.cr} ⚡</div>
+        <button class="btn-sm btn-sm-cyan" style="margin-top:10px;${st.done?'opacity:.4;pointer-events:none':''}">${st.done?'DONE':'START'}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+function startMission(id){
+  const m=MISSIONS.find(x=>x.id===id);
+  const st=player.missions[id]||{progress:0,done:false};
+  if(st.done)return;
+  // Simulate progress
+  if(!player.missions[id])player.missions[id]={progress:0,done:false};
+  const prog=player.missions[id];
+  const add=Math.min(m.total-prog.progress, Math.ceil(m.total/3));
+  prog.progress+=add;
+  if(prog.progress>=m.total){
+    prog.done=true;
+    player.xp+=m.xp;player.credits+=m.cr;
+    checkLevelUp();
+    showModal('MISSION COMPLETE! 🎉',`<strong>${m.name}</strong> completed!<br>+${m.xp} XP  |  +${m.cr} Credits`,()=>{});
+  }
+  const done=MISSIONS.filter(x=>{const s=player.missions[x.id];return !s||!s.done;}).length;
+  document.getElementById('mission-badge').textContent=done;
+  savePlayer();refreshUI();
+}
+function checkLevelUp(){
+  while(player.xp>=player.xpNext){player.xp-=player.xpNext;player.level++;player.xpNext=Math.round(player.xpNext*1.5);}
+}
+
+// ============================================================
+//  STORE
+// ============================================================
+const STORE_ITEMS=[
+  {id:'laser',name:'Laser Blaster',desc:'Standard-issue energy weapon. High fire rate.',icon:'🔫',price:300,rarity:'common',cat:'weapon',stat:'+10 ATK'},
+  {id:'plasma',name:'Plasma Cannon',desc:'Devastates enemy shields. Slower but powerful.',icon:'⚡',price:800,rarity:'rare',cat:'weapon',stat:'+25 ATK'},
+  {id:'railgun',name:'Rail Accelerator',desc:'Penetrates multiple enemies in a single shot.',icon:'🎯',price:1500,rarity:'epic',cat:'weapon',stat:'+40 ATK'},
+  {id:'shield',name:'Energy Shield',desc:'Regenerating barrier that absorbs impact.',icon:'🛡️',price:500,rarity:'common',cat:'armor',stat:'+30 DEF'},
+  {id:'armor',name:'Quantum Armor',desc:'Nanobot-repaired hull plating system.',icon:'🧲',price:1200,rarity:'rare',cat:'armor',stat:'+60 DEF'},
+  {id:'boost',name:'Adrenaline Boost',desc:'Temporarily increases speed by 200%.',icon:'💨',price:250,rarity:'common',cat:'power',stat:'+Speed x2'},
+  {id:'nuke',name:'Void Nuke',desc:'Wipes the screen of all enemies instantly.',icon:'☢️',price:2000,rarity:'legend',cat:'power',stat:'AOE Clear'},
+  {id:'repair',name:'Repair Drone',desc:'Restores 50 HP during combat.',icon:'🔧',price:400,rarity:'common',cat:'power',stat:'+50 HP'},
+  {id:'viper',name:'Viper-X Ship',desc:'Sleek fighter class with superior agility.',icon:'🚀',price:3000,rarity:'epic',cat:'ship',stat:'+50 SPD'},
+  {id:'titan',name:'Titan Destroyer',desc:'Heavy assault vessel with maximum firepower.',icon:'🛸',price:5000,rarity:'legend',cat:'ship',stat:'+100 ATK'},
+  {id:'phoenix',name:'Phoenix Frame',desc:'Resurrects once per match on death.',icon:'🔥',price:2500,rarity:'legend',cat:'armor',stat:'Revive x1'},
+];
+let storeFilter='all';
+function filterStore(cat,btn){
+  storeFilter=cat;
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');renderStore();
+}
+function renderStore(){
+  const el=document.getElementById('store-grid');if(!el)return;
+  const items=storeFilter==='all'?STORE_ITEMS:STORE_ITEMS.filter(i=>i.cat===storeFilter);
+  el.innerHTML=items.map(i=>{
+    const owned=player.inventory.includes(i.id);
+    return `<div class="store-item${owned?' owned':''}">
+      ${owned?'<span class="owned-badge">OWNED</span>':''}
+      <span class="store-icon">${i.icon}</span>
+      <span class="store-rarity r-${i.rarity}">${i.rarity.toUpperCase()}</span>
+      <div class="store-name">${i.name}</div>
+      <div class="store-desc">${i.desc}</div>
+      <div style="font-size:.75rem;color:var(--cyan);margin-bottom:8px">${i.stat}</div>
+      <div class="store-price">⚡ ${i.price.toLocaleString()}</div>
+      <button class="btn-sm ${owned?'':'btn-sm-cyan'}" style="${owned?'border:1px solid var(--green);color:var(--green);background:transparent;cursor:default;padding:8px 18px;border-radius:3px;font-family:Orbitron;font-size:.7rem;letter-spacing:1px':''}" ${owned?'disabled':''} onclick="buyItem('${i.id}')">${owned?'✓ IN ARSENAL':'BUY'}</button>
+    </div>`;
+  }).join('');
+  document.getElementById('store-cred-display').textContent='⚡ '+player.credits.toLocaleString();
+}
+function buyItem(id){
+  const item=STORE_ITEMS.find(i=>i.id===id);
+  if(!item)return;
+  if(player.inventory.includes(id))return;
+  if(player.credits<item.price)return showModal('INSUFFICIENT CREDITS','You need '+(item.price-player.credits)+' more credits.',()=>{});
+  showModal('PURCHASE ITEM','Buy <strong>'+item.name+'</strong> for <strong>⚡'+item.price+'</strong> credits?',()=>{
+    player.credits-=item.price;player.inventory.push(id);savePlayer();refreshUI();
+  });
+}
+function renderInventory(){
+  const el=document.getElementById('inv-grid'),emp=document.getElementById('inv-empty');if(!el)return;
+  if(player.inventory.length===0){emp.style.display='block';el.innerHTML='';return;}
+  emp.style.display='none';
+  el.innerHTML=player.inventory.map(id=>{
+    const i=STORE_ITEMS.find(x=>x.id===id);if(!i)return'';
+    return `<div class="store-item owned">
+      <span class="owned-badge">OWNED</span>
+      <span class="store-icon">${i.icon}</span>
+      <span class="store-rarity r-${i.rarity}">${i.rarity.toUpperCase()}</span>
+      <div class="store-name">${i.name}</div>
+      <div class="store-desc">${i.desc}</div>
+      <div style="font-size:.75rem;color:var(--cyan);margin-bottom:8px">${i.stat}</div>
+      <div style="font-size:.7rem;color:var(--green);font-family:'Orbitron',sans-serif;padding:6px;border:1px solid var(--green);border-radius:3px;text-align:center;">✓ EQUIPPED</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  LEADERBOARD
+// ============================================================
+const LB_DATA=[
+  {name:'VORTEX_99',rank:'ADMIRAL',score:98420,color:'#ff6b35'},{name:'STARFIRE_X',rank:'COMMANDER',score:87330,color:'#8b5cf6'},
+  {name:'NOVA_PRIME',rank:'CAPTAIN',score:76100,color:'#00e5ff'},{name:'DARK_COMET',rank:'COMMANDER',score:65890,color:'#00ff88'},
+  {name:'PHANTOM_K',rank:'LIEUTENANT',score:54200,color:'#ffd700'},{name:'BLAZE_UNIT',rank:'LIEUTENANT',score:43100,color:'#ff6b35'},
+  {name:'NEXUS_777',rank:'ENSIGN',score:32450,color:'#8b5cf6'},{name:'OMEGA_RAY',rank:'ENSIGN',score:21880,color:'#00e5ff'},
+];
+function renderLeaderboard(){
+  const el=document.getElementById('lb-list');if(!el)return;
+  const full=[...LB_DATA,{name:player.name.toUpperCase(),rank:RANKS[player.level-1],score:player.highScore,color:'#00ff88',isMe:true}];
+  full.sort((a,b)=>b.score-a.score);
+  el.innerHTML=full.map((e,i)=>{
+    const rankCls=i===0?'gold':i===1?'silver':i===2?'bronze':'';
+    const medal=i===0?'🥇':i===1?'🥈':i===2?'🥉':'';
+    return `<div class="lb-row" style="${e.isMe?'background:rgba(0,255,136,.04);border-left:2px solid var(--green)':''}">
+      <div class="lb-rank ${rankCls}">${medal||('#'+(i+1))}</div>
+      <div class="lb-av" style="background:${e.color}22;border-color:${e.color}">${e.name.slice(0,2)}</div>
+      <div class="lb-info"><p>${e.name}${e.isMe?' (YOU)':''}</p><span>${e.rank}</span></div>
+      <div class="lb-score">${e.score.toLocaleString()}</div>
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  ACHIEVEMENTS
+// ============================================================
+const ACHIEVEMENTS=[
+  {id:'first_kill',name:'First Blood',desc:'Destroy your first enemy',icon:'🎯',cond:()=>player.highScore>0},
+  {id:'wave5',name:'Wave Warrior',desc:'Clear 5 enemy waves',icon:'🌊',cond:()=>player.wavesCleared>=5},
+  {id:'wave10',name:'Wave Master',desc:'Clear 10 enemy waves',icon:'⚡',cond:()=>player.wavesCleared>=10},
+  {id:'score5k',name:'Score Rush',desc:'Reach 5,000 points',icon:'🚀',cond:()=>player.highScore>=5000},
+  {id:'score25k',name:'Galaxy Ace',desc:'Reach 25,000 points',icon:'🌌',cond:()=>player.highScore>=25000},
+  {id:'first_buy',name:'Spender',desc:'Purchase your first item',icon:'💰',cond:()=>player.inventory.length>0},
+  {id:'lv5',name:'Veteran',desc:'Reach Level 5',icon:'⭐',cond:()=>player.level>=5},
+  {id:'mission3',name:'Duty Calls',desc:'Complete 3 missions',icon:'🏅',cond:()=>Object.values(player.missions).filter(m=>m.done).length>=3},
+];
+function renderAchievements(){
+  const el=document.getElementById('achieve-list');if(!el)return;
+  el.innerHTML=ACHIEVEMENTS.map(a=>{
+    const unlocked=a.cond();
+    return `<div class="achieve-card ${unlocked?'unlocked':''}">
+      <div class="achieve-icon ${unlocked?'':'locked'}">${a.icon}</div>
+      <div class="achieve-info"><p>${a.name}</p><span>${a.desc}</span></div>
+      ${unlocked?'<span style="color:var(--yellow);font-size:.8rem;">✓</span>':''}
+    </div>`;
+  }).join('');
+}
+
+// ============================================================
+//  SETTINGS
+// ============================================================
+function toggleSetting(key,el){
+  el.classList.toggle('on');player.settings[key]=el.classList.contains('on');savePlayer();
+}
+function resetGame(){
+  showModal('RESET PROGRESS','This will erase ALL your data. This cannot be undone.',()=>{
+    const p={name:player.name,level:1,xp:0,xpNext:500,credits:1500,highScore:0,wavesCleared:0,inventory:[],settings:{music:true,sfx:true,particles:true,shake:true,fps:false},missions:{},achievements:{}};
+    const stored=JSON.parse(localStorage.getItem('nexus_u_'+player.name));
+    if(stored){stored.player=p;localStorage.setItem('nexus_u_'+player.name,JSON.stringify(stored));}
+    loadPlayer(p);savePlayer();refreshUI();
+  });
+}
+
+// ============================================================
+//  MODAL
+// ============================================================
+let _modalOkCb=null;
+function showModal(title,msg,cb){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-msg').innerHTML=msg;
+  _modalOkCb=cb;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modal-ok').onclick=()=>{_modalOkCb&&_modalOkCb();closeModal();};
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');}
+
+// ============================================================
+//  CONTACT
+// ============================================================
+function sendContact(){
+  const n=document.getElementById('c-name').value.trim(),e=document.getElementById('c-email').value.trim(),s=document.getElementById('c-sub').value.trim(),m=document.getElementById('c-msg').value.trim();
+  const box=document.getElementById('c-msg-box');
+  if(!n||!e||!s||!m){box.className='msg-box msg-err';box.textContent='Fill in all fields.';box.style.display='block';return;}
+  box.className='msg-box msg-ok';box.textContent='Transmission sent! We will respond within 24 hours.';box.style.display='block';
+  document.getElementById('c-name').value='';document.getElementById('c-email').value='';document.getElementById('c-sub').value='';document.getElementById('c-msg').value='';
+}
+
+// ============================================================
+//  GAME ENGINE
+// ============================================================
+let gc,gctx,gAnimId,gameState={running:false,paused:false,score:0,wave:1,hp:100,maxHp:100,special:3,killed:0};
+let ship,bullets,enemies,particles_game,explosions,stars_game,keys={};
+let enemySpawnTimer=0,waveTimer=0,shootTimer=0,lastTime=0,fps_game=0,fpsTimer=0,fpsCount=0;
+
+function launchGame(){
+  document.getElementById('s-main').classList.remove('active');
+  document.getElementById('s-game-play').classList.add('active');
+  document.getElementById('go-screen').style.display='none';
+  document.getElementById('pause-screen').style.display='none';
+  gc=document.getElementById('game-canvas');
+  gc.width=Math.min(900,window.innerWidth-40);gc.height=Math.min(620,window.innerHeight-80);
+  gctx=gc.getContext('2d');
+  initGame();
+  document.addEventListener('keydown',onKey);document.addEventListener('keyup',offKey);
+  requestAnimationFrame(gameLoop);
+}
+function initGame(){
+  gameState={running:true,paused:false,score:0,wave:1,hp:100,maxHp:100,special:3,killed:0};
+  ship={x:gc.width/2,y:gc.height-70,w:36,h:36,speed:5,dx:0,fireRate:8,fireTimer:0};
+  bullets=[];enemies=[];particles_game=[];explosions=[];
+  stars_game=Array.from({length:80},()=>({x:Math.random()*gc.width,y:Math.random()*gc.height,sp:Math.random()*2+.5,r:Math.random()*1.5+.3}));
+  enemySpawnTimer=0;waveTimer=0;shootTimer=0;updateHUD();
+}
+function onKey(e){
+  keys[e.code]=true;
+  if(e.code==='Escape'||e.code==='KeyP'){
+    if(gameState.paused)resumeGame();else pauseGame();
+  }
+  if(e.code==='ShiftLeft'&&gameState.special>0&&!gameState.paused)useSpecial();
+  e.code==='Space'&&e.preventDefault();
+}
+function offKey(e){keys[e.code]=false;}
+function pauseGame(){gameState.paused=true;document.getElementById('pause-screen').style.display='flex';}
+function resumeGame(){gameState.paused=false;document.getElementById('pause-screen').style.display='none';lastTime=performance.now();requestAnimationFrame(gameLoop);}
+function useSpecial(){gameState.special--;enemies.forEach(en=>{spawnExplosion(en.x,en.y,en.size);gameState.score+=50;});enemies=[];updateHUD();}
+function exitGame(){
+  gameState.running=false;cancelAnimationFrame(gAnimId);
+  document.removeEventListener('keydown',onKey);document.removeEventListener('keyup',offKey);
+  document.getElementById('s-game-play').classList.remove('active');
+  document.getElementById('s-main').classList.add('active');
+  refreshUI();
+}
+function restartGame(){document.getElementById('go-screen').style.display='none';initGame();}
+
+function gameLoop(ts){
+  if(!gameState.running||gameState.paused)return;
+  const dt=Math.min(ts-lastTime,50);lastTime=ts;
+  fpsCount++;if(ts-fpsTimer>1000){fps_game=fpsCount;fpsCount=0;fpsTimer=ts;}
+  update(dt);render();
+  gAnimId=requestAnimationFrame(gameLoop);
+}
+function update(dt){
+  // ship movement
+  ship.dx=0;
+  if(keys['ArrowLeft']||keys['KeyA'])ship.dx=-ship.speed;
+  if(keys['ArrowRight']||keys['KeyD'])ship.dx=ship.speed;
+  ship.x=Math.max(ship.w/2,Math.min(gc.width-ship.w/2,ship.x+ship.dx));
+  // shoot
+  ship.fireTimer++;
+  if((keys['Space']||keys['ArrowUp'])&&ship.fireTimer>=ship.fireRate){
+    ship.fireTimer=0;
+    bullets.push({x:ship.x,y:ship.y-ship.h/2,w:4,h:14,speed:10});
+    if(player.inventory.includes('plasma'))bullets.push({x:ship.x-14,y:ship.y-ship.h/2,w:4,h:14,speed:10},{x:ship.x+14,y:ship.y-ship.h/2,w:4,h:14,speed:10});
+  }
+  // bullets
+  bullets.forEach(b=>{b.y-=b.speed;});
+  bullets=bullets.filter(b=>b.y>-20);
+  // stars
+  stars_game.forEach(s=>{s.y+=s.sp;if(s.y>gc.height){s.y=0;s.x=Math.random()*gc.width;}});
+  // enemy spawn
+  const spawnInt=Math.max(30,90-gameState.wave*8);
+  enemySpawnTimer++;
+  if(enemySpawnTimer>=spawnInt){enemySpawnTimer=0;spawnEnemy();}
+  // enemies
+  enemies.forEach(e=>{
+    e.y+=e.speed;
+    if(e.type===1)e.x+=Math.sin(e.y*.03)*2;
+    if(e.type===2){e.x+=e.dx;if(e.x<e.size||e.x>gc.width-e.size)e.dx*=-1;}
+  });
+  // bullet-enemy collisions
+  bullets.forEach(b=>{
+    enemies.forEach(e=>{
+      if(!e.hit&&Math.abs(b.x-e.x)<e.size&&Math.abs(b.y-e.y)<e.size){
+        b.y=-999;e.hp--;
+        if(e.hp<=0){e.hit=true;spawnExplosion(e.x,e.y,e.size);gameState.score+=e.pts;gameState.killed++;
+          if(Math.random()<.3)player.missions.collect&&(player.missions.collect.progress=Math.min(50,(player.missions.collect.progress||0)+Math.ceil(e.pts*.1)));
+        }
+      }
+    });
+  });
+  enemies=enemies.filter(e=>!e.hit&&e.y<gc.height+40);
+  bullets=bullets.filter(b=>b.y>-20);
+  // enemy-ship collision
+  enemies.forEach(e=>{
+    if(Math.abs(e.x-ship.x)<e.size+ship.w/2&&Math.abs(e.y-ship.y)<e.size+ship.h/2){
+      e.hit=true;const dmg=e.type===3?30:15;
+      const armor=player.inventory.includes('armor')?0.5:player.inventory.includes('shield')?0.7:1;
+      gameState.hp-=Math.round(dmg*armor);
+      if(gameState.hp<=0){gameState.hp=0;gameOver();}
+      updateHUD();
+    }
+  });
+  // enemy reaches bottom
+  enemies=enemies.filter(e=>{if(e.y>gc.height+20){gameState.hp-=10;if(gameState.hp<=0){gameState.hp=0;gameOver();}updateHUD();return false;}return true;});
+  // explosions
+  particles_game.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=.1;p.a-=.03;p.r*=.95;});
+  particles_game=particles_game.filter(p=>p.a>0);
+  // wave progression
+  waveTimer+=dt;
+  if(waveTimer>8000+gameState.wave*2000){waveTimer=0;gameState.wave++;gameState.special=Math.min(gameState.special+1,5);updateHUD();}
+  updateHUD();
+}
+function spawnEnemy(){
+  const types=[1,1,1,2,2,3];const t=types[Math.floor(Math.random()*types.length)];
+  const sz=t===3?28:t===2?22:16;
+  enemies.push({x:sz+Math.random()*(gc.width-2*sz),y:-sz,size:sz,type:t,hp:t,speed:.8+gameState.wave*.15+(t===3?.5:0),dx:(Math.random()-.5)*2,pts:t*10+gameState.wave*5,hit:false});
+}
+function spawnExplosion(x,y,sz){
+  const n=8+Math.round(sz*1.2);
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2,sp=Math.random()*4+1;
+    const cols=['#ff6b35','#ffd700','#ff3355','#00e5ff'];
+    particles_game.push({x,y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,r:Math.random()*sz*.25+2,a:1,col:cols[Math.floor(Math.random()*cols.length)]});
+  }
+}
+function updateHUD(){
+  document.getElementById('hud-health').style.width=Math.max(0,gameState.hp/gameState.maxHp*100)+'%';
+  document.getElementById('hud-hp-val').textContent=Math.max(0,gameState.hp);
+  document.getElementById('hud-score').textContent=gameState.score.toLocaleString();
+  document.getElementById('hud-wave').textContent=gameState.wave;
+  document.getElementById('hud-special').textContent=gameState.special;
+}
+function gameOver(){
+  gameState.running=false;
+  if(gameState.score>player.highScore){player.highScore=gameState.score;}
+  player.wavesCleared+=gameState.wave-1;
+  if(player.missions.destroy){player.missions.destroy.progress=Math.min(20,(player.missions.destroy.progress||0)+gameState.killed);}
+  if(player.missions.elite){player.missions.elite.progress=Math.max(player.missions.elite.progress||0,gameState.score);}
+  player.credits+=Math.floor(gameState.score/10)+gameState.wave*5;
+  player.xp+=gameState.wave*20+Math.floor(gameState.score/50);
+  checkLevelUp();savePlayer();
+  document.getElementById('go-score').textContent=gameState.score.toLocaleString();
+  document.getElementById('go-waves').textContent=gameState.wave;
+  document.getElementById('go-screen').style.display='flex';
+}
+
+function render(){
+  const W=gc.width,H=gc.height;gctx.clearRect(0,0,W,H);
+  // bg
+  gctx.fillStyle='#020208';gctx.fillRect(0,0,W,H);
+  // stars
+  stars_game.forEach(s=>{gctx.beginPath();gctx.arc(s.x,s.y,s.r,0,Math.PI*2);gctx.fillStyle='rgba(200,220,255,.6)';gctx.fill();});
+  // grid lines
+  gctx.strokeStyle='rgba(0,229,255,.04)';gctx.lineWidth=1;
+  for(let x=0;x<W;x+=60){gctx.beginPath();gctx.moveTo(x,0);gctx.lineTo(x,H);gctx.stroke();}
+  for(let y=0;y<H;y+=60){gctx.beginPath();gctx.moveTo(0,y);gctx.lineTo(W,y);gctx.stroke();}
+  // bullets
+  bullets.forEach(b=>{
+    const g=gctx.createLinearGradient(b.x,b.y,b.x,b.y+b.h);
+    g.addColorStop(0,'#00e5ff');g.addColorStop(1,'rgba(0,229,255,0)');
+    gctx.fillStyle=g;
+    gctx.shadowBlur=8;gctx.shadowColor='#00e5ff';
+    gctx.fillRect(b.x-b.w/2,b.y,b.w,b.h);
+    gctx.shadowBlur=0;
+  });
+  // enemies
+  enemies.forEach(e=>{
+    gctx.save();gctx.translate(e.x,e.y);
+    if(e.type===1){// basic fighter
+      gctx.fillStyle='#ff3355';gctx.shadowBlur=10;gctx.shadowColor='#ff3355';
+      gctx.beginPath();gctx.moveTo(0,-e.size);gctx.lineTo(-e.size,e.size);gctx.lineTo(e.size,e.size);gctx.closePath();gctx.fill();
+    }else if(e.type===2){// swerver
+      gctx.fillStyle='#ff6b35';gctx.shadowBlur=10;gctx.shadowColor='#ff6b35';
+      gctx.beginPath();gctx.arc(0,0,e.size,0,Math.PI*2);gctx.fill();
+      gctx.fillStyle='rgba(0,0,0,.4)';gctx.beginPath();gctx.arc(0,0,e.size*.5,0,Math.PI*2);gctx.fill();
+    }else{// boss-like
+      gctx.fillStyle='#8b5cf6';gctx.shadowBlur=15;gctx.shadowColor='#8b5cf6';
+      gctx.beginPath();gctx.rect(-e.size,-e.size*.7,e.size*2,e.size*1.4);gctx.fill();
+      gctx.fillStyle='#ffd700';gctx.beginPath();gctx.arc(0,0,e.size*.3,0,Math.PI*2);gctx.fill();
+    }
+    gctx.restore();
+  });
+  // ship
+  gctx.save();gctx.translate(ship.x,ship.y);
+  const sg=gctx.createLinearGradient(0,-ship.h/2,0,ship.h/2);
+  sg.addColorStop(0,'#00e5ff');sg.addColorStop(.5,'#0088aa');sg.addColorStop(1,'#004466');
+  gctx.fillStyle=sg;gctx.shadowBlur=15;gctx.shadowColor='#00e5ff';
+  gctx.beginPath();gctx.moveTo(0,-ship.h/2);gctx.lineTo(-ship.w/2,ship.h/2);gctx.lineTo(-ship.w*.15,ship.h*.2);gctx.lineTo(ship.w*.15,ship.h*.2);gctx.lineTo(ship.w/2,ship.h/2);gctx.closePath();gctx.fill();
+  // engine glow
+  gctx.fillStyle='rgba(0,229,255,.3)';gctx.shadowBlur=20;gctx.shadowColor='#00e5ff';
+  gctx.beginPath();gctx.ellipse(0,ship.h*.3,8,12+Math.random()*4,0,0,Math.PI*2);gctx.fill();
+  gctx.shadowBlur=0;gctx.restore();
+  // particles
+  particles_game.forEach(p=>{
+    gctx.globalAlpha=p.a;gctx.fillStyle=p.col;gctx.shadowBlur=6;gctx.shadowColor=p.col;
+    gctx.beginPath();gctx.arc(p.x,p.y,p.r,0,Math.PI*2);gctx.fill();
+  });
+  gctx.globalAlpha=1;gctx.shadowBlur=0;
+  // FPS
+  if(player.settings.fps){gctx.fillStyle='rgba(255,255,255,.3)';gctx.font='12px monospace';gctx.fillText(fps_game+' FPS',W-60,H-10);}
+}
+
+// ============================================================
+//  INIT
+// ============================================================
+document.addEventListener('DOMContentLoaded',()=>{
+  const sp=getPlayer();
+  if(sp){loadPlayer(sp);}
+  // touch controls for game
+  let touchStart=null;
+  document.getElementById('game-canvas').addEventListener('touchstart',e=>{touchStart=e.touches[0].clientX;});
+  document.getElementById('game-canvas').addEventListener('touchmove',e=>{
+    if(!touchStart)return;const d=e.touches[0].clientX-touchStart;
+    keys['ArrowLeft']=d<-10;keys['ArrowRight']=d>10;keys['Space']=true;
+  });
+  document.getElementById('game-canvas').addEventListener('touchend',()=>{keys['ArrowLeft']=keys['ArrowRight']=keys['Space']=false;touchStart=null;});
+});
+</script>
+</body>
+</html>
